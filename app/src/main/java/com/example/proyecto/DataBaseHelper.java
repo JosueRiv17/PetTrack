@@ -49,7 +49,6 @@ public class DataBaseHelper extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE inyecciones (" +
                 "id_inyeccion INTEGER PRIMARY KEY AUTOINCREMENT, " +
                 "nombre TEXT NOT NULL, " +
-                "periodicidad_dias INTEGER, " +
                 "folio_lote TEXT NOT NULL, " +
                 "numero_registro TEXT NOT NULL, " +
                 "descripcion TEXT)");
@@ -247,7 +246,6 @@ public class DataBaseHelper extends SQLiteOpenHelper {
                         raza = "Mestizo";
                     }
 
-                    // Mientras no haya catálogo de totales por especie, usamos el total registrado
                     lista.add(new MascotaCartilla(
                             idMascota, nombre, raza, edadTexto, foto, aplicadas, aplicadas
                     ));
@@ -315,7 +313,6 @@ public class DataBaseHelper extends SQLiteOpenHelper {
 
         ContentValues values = new ContentValues();
         values.put("nombre", "Dosis inicial");
-        values.put("periodicidad_dias", 365);
         values.put("folio_lote", "LOTE-001");
         values.put("numero_registro", "REG-001");
         values.put("descripcion", "Registro inicial de cartilla");
@@ -423,11 +420,6 @@ public class DataBaseHelper extends SQLiteOpenHelper {
                 for (VacunaPendiente v : vacunas) {
                     ContentValues valuesInyeccion = new ContentValues();
                     valuesInyeccion.put("nombre", v.getNombre());
-                    if (v.getPeriodicidadDias() != null) {
-                        valuesInyeccion.put("periodicidad_dias", v.getPeriodicidadDias());
-                    } else {
-                        valuesInyeccion.putNull("periodicidad_dias");
-                    }
                     valuesInyeccion.put("folio_lote", v.getFolioLote());
                     valuesInyeccion.put("numero_registro", v.getNumeroRegistro());
                     valuesInyeccion.put("descripcion", v.getDescripcion());
@@ -479,7 +471,7 @@ public class DataBaseHelper extends SQLiteOpenHelper {
 
                 List<VacunaDetalle> vacunas = new ArrayList<>();
                 Cursor cVacunas = db.rawQuery(
-                        "SELECT i.nombre, i.periodicidad_dias, i.folio_lote, i.numero_registro, " +
+                        "SELECT i.nombre, i.folio_lote, i.numero_registro, " +
                                 "i.descripcion, h.fecha_aplicacion, h.proxima_aplicacion " +
                                 "FROM historial_vacunacion h " +
                                 "INNER JOIN inyecciones i ON h.id_inyeccion = i.id_inyeccion " +
@@ -492,15 +484,14 @@ public class DataBaseHelper extends SQLiteOpenHelper {
                     if (cVacunas.moveToFirst()) {
                         do {
                             String nombreVac = cVacunas.getString(0);
-                            Integer periodicidad = cVacunas.isNull(1) ? null : cVacunas.getInt(1);
-                            String folio = cVacunas.getString(2);
-                            String numReg = cVacunas.getString(3);
-                            String desc = cVacunas.getString(4);
-                            String fechaAp = cVacunas.getString(5);
-                            String proxAp = cVacunas.getString(6);
+                            String folio = cVacunas.getString(1);
+                            String numReg = cVacunas.getString(2);
+                            String desc = cVacunas.getString(3);
+                            String fechaAp = cVacunas.getString(4);
+                            String proxAp = cVacunas.getString(5);
 
                             vacunas.add(new VacunaDetalle(
-                                    nombreVac, periodicidad, folio, numReg, desc, fechaAp, proxAp
+                                    nombreVac, folio, numReg, desc, fechaAp, proxAp
                             ));
                         } while (cVacunas.moveToNext());
                     }
@@ -517,5 +508,93 @@ public class DataBaseHelper extends SQLiteOpenHelper {
         }
 
         return detalle;
+    }
+
+    // ===================== RECORDATORIOS =====================
+
+    public List<DosisProxima> obtenerDosisProximas(int idUsuario, int diasAntes) {
+        List<DosisProxima> lista = new ArrayList<>();
+        SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+
+        Calendar hoy = Calendar.getInstance();
+        hoy.set(Calendar.HOUR_OF_DAY, 0);
+        hoy.set(Calendar.MINUTE, 0);
+        hoy.set(Calendar.SECOND, 0);
+        hoy.set(Calendar.MILLISECOND, 0);
+
+        Calendar limiteSuperior = (Calendar) hoy.clone();
+        limiteSuperior.add(Calendar.DAY_OF_YEAR, Math.max(0, diasAntes));
+        Calendar limiteInferior = (Calendar) hoy.clone();
+        limiteInferior.add(Calendar.DAY_OF_YEAR, -Recordatorios.DIAS_MAXIMO_VENCIDA);
+
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor c = db.rawQuery(
+                "SELECT m.id_mascota, m.nombre, i.nombre, h.proxima_aplicacion " +
+                        "FROM historial_vacunacion h " +
+                        "INNER JOIN mascotas m ON h.id_mascota = m.id_mascota " +
+                        "INNER JOIN inyecciones i ON h.id_inyeccion = i.id_inyeccion " +
+                        "WHERE m.id_usuario = ? " +
+                        "AND h.proxima_aplicacion IS NOT NULL AND h.proxima_aplicacion != '' " +
+                        "AND h.proxima_aplicacion <= ? AND h.proxima_aplicacion >= ? " +
+                        "ORDER BY h.proxima_aplicacion ASC, m.nombre ASC",
+                new String[]{
+                        String.valueOf(idUsuario),
+                        iso.format(limiteSuperior.getTime()),
+                        iso.format(limiteInferior.getTime())
+                }
+        );
+        try {
+            while (c.moveToNext()) {
+                String fecha = c.getString(3);
+                int dias;
+                try {
+                    Date d = iso.parse(fecha);
+                    if (d == null) continue;
+                    // round() absorbe los días de 23/25 horas por cambio de horario
+                    dias = (int) Math.round((d.getTime() - hoy.getTimeInMillis()) / 86400000.0);
+                } catch (java.text.ParseException e) {
+                    continue; // fecha mal escrita: se ignora
+                }
+                lista.add(new DosisProxima(c.getInt(0), c.getString(1), c.getString(2), fecha, dias));
+            }
+        } finally {
+            c.close();
+        }
+        return lista;
+    }
+
+    public boolean agregarVacunaAMascota(int idMascota, VacunaPendiente v) {
+        if (v == null) return false;
+        SQLiteDatabase db = this.getWritableDatabase();
+        db.beginTransaction();
+        try {
+            ContentValues valuesInyeccion = new ContentValues();
+            valuesInyeccion.put("nombre", v.getNombre());
+
+            valuesInyeccion.put("folio_lote", v.getFolioLote());
+            valuesInyeccion.put("numero_registro", v.getNumeroRegistro());
+            valuesInyeccion.put("descripcion", v.getDescripcion());
+
+            long idInyeccion = db.insert("inyecciones", null, valuesInyeccion);
+            if (idInyeccion == -1) {
+                return false;
+            }
+
+            ContentValues valuesHist = new ContentValues();
+            valuesHist.put("id_mascota", idMascota);
+            valuesHist.put("id_inyeccion", idInyeccion);
+            valuesHist.put("fecha_aplicacion", v.getFechaAplicacion());
+            valuesHist.put("proxima_aplicacion", v.getProximaAplicacion());
+
+            long idHist = db.insert("historial_vacunacion", null, valuesHist);
+            if (idHist == -1) {
+                return false;
+            }
+
+            db.setTransactionSuccessful();
+            return true;
+        } finally {
+            db.endTransaction();
+        }
     }
 }

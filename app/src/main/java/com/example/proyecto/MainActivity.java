@@ -1,5 +1,6 @@
 package com.example.proyecto;
 
+import android.Manifest;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
@@ -10,6 +11,7 @@ import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -25,8 +27,8 @@ import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
 
-    private boolean tieneNotificaciones = true;
     private int idUsuarioActual = -1;
+    private ImageView ivCampana;
 
     private DataBaseHelper dbHelper;
     private RecyclerView rvMascotas;
@@ -44,6 +46,17 @@ public class MainActivity extends AppCompatActivity {
                 if (result.getResultCode() == RESULT_OK) {
                     mostrarSaludo();
                     cargarCartillasMascotas();
+                }
+            });
+
+    private final ActivityResultLauncher<String> permisoNotificacionesLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), concedido -> {
+                if (concedido) {
+                    Recordatorios.reprogramar(this);
+                } else {
+                    Toast.makeText(this,
+                            "Sin el permiso de notificaciones no podremos avisarte de las próximas dosis",
+                            Toast.LENGTH_LONG).show();
                 }
             });
 
@@ -87,9 +100,17 @@ public class MainActivity extends AppCompatActivity {
         rvMascotas.setLayoutManager(new LinearLayoutManager(this));
         cargarCartillasMascotas();
 
+        // 3.1 Recordatorios de próximas dosis: canal, usuario que recibe los avisos y alarma diaria
+        Recordatorios.crearCanal(this);
+        Recordatorios.guardarUsuarioAvisos(this, idUsuarioActual);
+        if (Recordatorios.avisosDeDosisHabilitados(this) && Recordatorios.necesitaPedirPermiso(this)) {
+            permisoNotificacionesLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+        }
+
         // 4. Eventos de la barra superior
         ImageView ivAjustes = findViewById(R.id.ivAjustes);
-        ImageView ivCampana = findViewById(R.id.ivCampana);
+        ivCampana = findViewById(R.id.ivCampana);
+        actualizarCampana();
 
         ivAjustes.setOnClickListener(v -> {
             Intent intent = new Intent(MainActivity.this, Configuracion.class);
@@ -97,15 +118,7 @@ public class MainActivity extends AppCompatActivity {
             configuracionLauncher.launch(intent);
         });
 
-        ivCampana.setOnClickListener(v -> {
-            if (tieneNotificaciones) {
-                ivCampana.setImageResource(R.drawable.icon_sinnotificacion);
-                tieneNotificaciones = false;
-                Toast.makeText(this, "Notificaciones revisadas", Toast.LENGTH_SHORT).show();
-            } else {
-                Toast.makeText(this, "Sin notificaciones nuevas", Toast.LENGTH_SHORT).show();
-            }
-        });
+        ivCampana.setOnClickListener(v -> mostrarDosisProximas());
 
         // 5. Eventos de la barra inferior
         LinearLayout btnNavInicio = findViewById(R.id.btnNavInicio);
@@ -120,9 +133,56 @@ public class MainActivity extends AppCompatActivity {
             agregarMascotaLauncher.launch(intent);
         });
 
-        btnNavCuenta.setOnClickListener(v ->
-                Toast.makeText(this, "Cuenta", Toast.LENGTH_SHORT).show()
-        );
+        btnNavCuenta.setOnClickListener(v -> ivAjustes.performClick());
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Al volver de Ajustes, de agregar una mascota, etc., la campana puede cambiar
+        if (idUsuarioActual > 0 && dbHelper != null) {
+            actualizarCampana();
+        }
+    }
+
+    /** Campana con aviso si hay dosis por aplicarse (según la anticipación de Ajustes). */
+    private void actualizarCampana() {
+        List<DosisProxima> pendientes =
+                dbHelper.obtenerDosisProximas(idUsuarioActual, Recordatorios.diasAntes(this));
+        ivCampana.setImageResource(pendientes.isEmpty()
+                ? R.drawable.icon_sinnotificacion
+                : R.drawable.icon_connotificacion);
+    }
+
+    /** Lista las dosis próximas o vencidas; al tocar una se abre la ficha de esa mascota. */
+    private void mostrarDosisProximas() {
+        List<DosisProxima> pendientes =
+                dbHelper.obtenerDosisProximas(idUsuarioActual, Recordatorios.diasAntes(this));
+
+        if (pendientes.isEmpty()) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Próximas dosis")
+                    .setMessage("No tienes dosis pendientes en los próximos "
+                            + Recordatorios.diasAntes(this) + " días.")
+                    .setPositiveButton("Entendido", null)
+                    .show();
+            return;
+        }
+
+        String[] lineas = new String[pendientes.size()];
+        for (int i = 0; i < lineas.length; i++) {
+            lineas[i] = pendientes.get(i).descripcion();
+        }
+
+        new AlertDialog.Builder(this)
+                .setTitle("Próximas dosis")
+                .setItems(lineas, (dialogo, cual) -> {
+                    Intent intent = new Intent(MainActivity.this, DetalleMascota.class);
+                    intent.putExtra("id_mascota", pendientes.get(cual).getIdMascota());
+                    startActivity(intent);
+                })
+                .setNegativeButton("Cerrar", null)
+                .show();
     }
 
     private void mostrarSaludo() {

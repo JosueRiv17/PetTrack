@@ -1,17 +1,22 @@
 package com.example.proyecto;
 
+import android.Manifest;
+import android.app.TimePickerDialog;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.text.InputType;
 import android.text.TextUtils;
+import android.text.format.DateFormat;
 import android.util.Patterns;
+import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.SwitchCompat;
@@ -20,15 +25,24 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-public class Configuracion extends AppCompatActivity {
+import java.util.Locale;
 
-    private static final String PREFS_AJUSTES = "ajustes";
-    private static final String KEY_NOTIFICACIONES = "notificaciones";
-    private static final String KEY_RECORDATORIOS = "recordatorios";
+public class Configuracion extends AppCompatActivity {
 
     private DataBaseHelper dbHelper;
     private int idUsuarioActual;
     private TextView txtNombrePerfil, txtCorreoPerfil;
+    private TextView txtValorAnticipacion, txtValorHoraAviso;
+    private SwitchCompat swRecordatorios;
+
+    private final ActivityResultLauncher<String> permisoNotificacionesLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), concedido -> {
+                if (!concedido) {
+                    Toast.makeText(this,
+                            "Sin el permiso de notificaciones no podremos mostrarte los avisos",
+                            Toast.LENGTH_LONG).show();
+                }
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -52,16 +66,31 @@ public class Configuracion extends AppCompatActivity {
         findViewById(R.id.opcionEditarPerfil).setOnClickListener(v -> mostrarDialogoEditarPerfil());
         findViewById(R.id.opcionCambiarContrasena).setOnClickListener(v -> mostrarDialogoCambiarContrasena());
 
-        // Preferencias (se guardan en SharedPreferences)
-        SharedPreferences prefs = getSharedPreferences(PREFS_AJUSTES, MODE_PRIVATE);
+        // Preferencias (se guardan en SharedPreferences y controlan los recordatorios)
         SwitchCompat swNotificaciones = findViewById(R.id.swNotificaciones);
-        SwitchCompat swRecordatorios = findViewById(R.id.swRecordatorios);
-        swNotificaciones.setChecked(prefs.getBoolean(KEY_NOTIFICACIONES, true));
-        swRecordatorios.setChecked(prefs.getBoolean(KEY_RECORDATORIOS, true));
-        swNotificaciones.setOnCheckedChangeListener((b, activo) ->
-                prefs.edit().putBoolean(KEY_NOTIFICACIONES, activo).apply());
-        swRecordatorios.setOnCheckedChangeListener((b, activo) ->
-                prefs.edit().putBoolean(KEY_RECORDATORIOS, activo).apply());
+        swRecordatorios = findViewById(R.id.swRecordatorios);
+        txtValorAnticipacion = findViewById(R.id.txtValorAnticipacion);
+        txtValorHoraAviso = findViewById(R.id.txtValorHoraAviso);
+
+        swNotificaciones.setChecked(Recordatorios.notificacionesActivas(this));
+        swRecordatorios.setChecked(Recordatorios.recordatoriosActivos(this));
+
+        swNotificaciones.setOnCheckedChangeListener((b, activo) -> {
+            Recordatorios.guardarNotificaciones(this, activo);
+            if (activo) pedirPermisoNotificaciones();
+            actualizarEstadoAvisos();
+        });
+        swRecordatorios.setOnCheckedChangeListener((b, activo) -> {
+            Recordatorios.guardarRecordatorios(this, activo);
+            if (activo) pedirPermisoNotificaciones();
+            actualizarEstadoAvisos();
+        });
+
+        findViewById(R.id.opcionAnticipacion).setOnClickListener(v -> mostrarDialogoAnticipacion());
+        findViewById(R.id.opcionHoraAviso).setOnClickListener(v -> mostrarSelectorHora());
+
+        actualizarValoresAviso();
+        actualizarEstadoAvisos();
 
         // Datos y app
         findViewById(R.id.opcionCompartirApp).setOnClickListener(v -> compartirApp());
@@ -194,6 +223,67 @@ public class Configuracion extends AppCompatActivity {
         dialogo.show();
     }
 
+    // ===================== RECORDATORIOS =====================
+
+    private void pedirPermisoNotificaciones() {
+        if (Recordatorios.necesitaPedirPermiso(this)) {
+            permisoNotificacionesLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+        }
+    }
+
+    /** Muestra los valores actuales (anticipación y hora) en las filas de Ajustes. */
+    private void actualizarValoresAviso() {
+        txtValorAnticipacion.setText(Recordatorios.textoDiasAntes(Recordatorios.diasAntes(this)));
+        txtValorHoraAviso.setText(String.format(Locale.getDefault(), "%02d:%02d",
+                Recordatorios.hora(this), Recordatorios.minuto(this)));
+    }
+
+    /**
+     * "Recordatorios" depende de "Notificaciones"; la anticipación y la hora
+     * solo tienen sentido si los avisos están activos, así que se atenúan si no.
+     */
+    private void actualizarEstadoAvisos() {
+        swRecordatorios.setEnabled(Recordatorios.notificacionesActivas(this));
+        boolean activos = Recordatorios.avisosDeDosisHabilitados(this);
+        int[] filas = {R.id.opcionAnticipacion, R.id.opcionHoraAviso};
+        for (int id : filas) {
+            View fila = findViewById(id);
+            fila.setEnabled(activos);
+            fila.setAlpha(activos ? 1f : 0.5f);
+        }
+    }
+
+    private void mostrarDialogoAnticipacion() {
+        int[] opciones = Recordatorios.OPCIONES_DIAS;
+        String[] etiquetas = new String[opciones.length];
+        int actual = Recordatorios.diasAntes(this);
+        int seleccion = 0;
+        for (int i = 0; i < opciones.length; i++) {
+            etiquetas[i] = Recordatorios.textoDiasAntes(opciones[i]);
+            if (opciones[i] == actual) seleccion = i;
+        }
+
+        new AlertDialog.Builder(this)
+                .setTitle("Avisarme")
+                .setSingleChoiceItems(etiquetas, seleccion, (dialogo, cual) -> {
+                    Recordatorios.guardarDiasAntes(this, opciones[cual]);
+                    actualizarValoresAviso();
+                    dialogo.dismiss();
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+    private void mostrarSelectorHora() {
+        new TimePickerDialog(this, (vista, hora, minuto) -> {
+            Recordatorios.guardarHora(this, hora, minuto);
+            actualizarValoresAviso();
+            Toast.makeText(this,
+                    String.format(Locale.getDefault(), "Te avisaremos a las %02d:%02d", hora, minuto),
+                    Toast.LENGTH_SHORT).show();
+        }, Recordatorios.hora(this), Recordatorios.minuto(this), DateFormat.is24HourFormat(this)).show();
+    }
+
     private void compartirApp() {
         Intent intent = new Intent(Intent.ACTION_SEND);
         intent.setType("text/plain");
@@ -225,6 +315,8 @@ public class Configuracion extends AppCompatActivity {
                     // Borra la sesión guardada por "Recordarme"
                     getSharedPreferences(InicioSesion.PREFS_SESION, MODE_PRIVATE)
                             .edit().remove(InicioSesion.KEY_ID_USUARIO).apply();
+                    // Sin sesión no hay avisos: se cancela la alarma de recordatorios
+                    Recordatorios.limpiarUsuarioAvisos(this);
 
                     // Regresa al login y limpia la pila de pantallas
                     Intent intent = new Intent(this, InicioSesion.class);

@@ -190,7 +190,20 @@
                 android:layout_marginTop="12dp"
                 android:orientation="vertical" />
 
+            <Button
+                android:id="@+id/btnAgregarVacunaDetalle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="16dp"
+                android:backgroundTint="#2F5D46"
+                android:paddingHorizontal="24dp"
+                android:text="+ Agregar vacuna"
+                android:textColor="#FFFFFF"
+                android:textStyle="bold" />
         </LinearLayout>
+
     </ScrollView>
 
     <!-- Barra inferior -->
@@ -284,6 +297,9 @@
                 android:textColor="#4F5E56"
                 android:textSize="12sp" />
         </LinearLayout>
+
+
     </LinearLayout>
+
 
 </androidx.constraintlayout.widget.ConstraintLayout>

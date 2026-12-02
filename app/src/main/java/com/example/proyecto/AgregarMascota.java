@@ -39,6 +39,9 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
+import android.Manifest;
+import android.content.pm.PackageManager;
+import androidx.core.content.ContextCompat;
 public class AgregarMascota extends AppCompatActivity {
 
     private ImageView ivPreviewFoto;
@@ -76,6 +79,39 @@ public class AgregarMascota extends AppCompatActivity {
                 }
             });
 
+    private final ActivityResultLauncher<String> pedirPermisoCamaraLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), concedido -> {
+                if (concedido) {
+                    iniciarCapturaCamara();
+                } else {
+                    Toast.makeText(
+                            this,
+                            "Debes permitir el acceso a la cámara para tomar la foto",
+                            Toast.LENGTH_SHORT
+                    ).show();
+                }
+            });
+
+
+    private void iniciarCapturaCamara() {
+        try {
+            File carpetaFotos = new File(getCacheDir(), "fotos_mascotas");
+            if (!carpetaFotos.exists() && !carpetaFotos.mkdirs()) {
+                Toast.makeText(this, "No se pudo crear la carpeta de fotos", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            File archivoFoto = new File(carpetaFotos, "mascota_" + System.currentTimeMillis() + ".jpg");
+            fotoCamaraUri = FileProvider.getUriForFile(
+                    this,
+                    getPackageName() + ".fileprovider",
+                    archivoFoto
+            );
+            tomarFotoLauncher.launch(fotoCamaraUri);
+        } catch (Exception e) {
+            android.util.Log.e("AgregarMascota", "Error al abrir la cámara", e);
+            Toast.makeText(this, "No se pudo abrir la cámara", Toast.LENGTH_SHORT).show();
+        }
+    }
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -136,21 +172,21 @@ public class AgregarMascota extends AppCompatActivity {
     }
 
     private void abrirCamara() {
-        try {
-            File carpetaFotos = new File(getCacheDir(), "fotos_mascotas");
-            if (!carpetaFotos.exists() && !carpetaFotos.mkdirs()) {
-                Toast.makeText(this, "No se pudo crear la carpeta de fotos", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            File archivoFoto = new File(carpetaFotos, "mascota_" + System.currentTimeMillis() + ".jpg");
-            fotoCamaraUri = FileProvider.getUriForFile(
-                    this,
-                    getPackageName() + ".fileprovider",
-                    archivoFoto
+
+        if (ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.CAMERA
+        ) == PackageManager.PERMISSION_GRANTED) {
+
+            // Ya tiene permiso
+            iniciarCapturaCamara();
+
+        } else {
+
+            // Solicitar permiso al usuario
+            pedirPermisoCamaraLauncher.launch(
+                    Manifest.permission.CAMERA
             );
-            tomarFotoLauncher.launch(fotoCamaraUri);
-        } catch (Exception e) {
-            Toast.makeText(this, "No se pudo abrir la cámara", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -177,10 +213,6 @@ public class AgregarMascota extends AppCompatActivity {
         EditText etNumRegistro = crearCampoModal(
                 contenedor, "Número de registro *", "Ej. SAGARPA-1234",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS, ""
-        );
-        EditText etPeriodicidad = crearCampoModal(
-                contenedor, "Periodicidad (días)", "Ej. 365 (opcional)",
-                InputType.TYPE_CLASS_NUMBER, ""
         );
         EditText etFechaAplicacion = crearCampoModal(
                 contenedor, "Fecha de aplicación * (toca para elegir)", "AAAA-MM-DD",
@@ -211,7 +243,6 @@ public class AgregarMascota extends AppCompatActivity {
                 String nombreVac = etNombreVacuna.getText().toString().trim();
                 String folio = etFolioLote.getText().toString().trim();
                 String numReg = etNumRegistro.getText().toString().trim();
-                String perStr = etPeriodicidad.getText().toString().trim();
                 String fechaAp = etFechaAplicacion.getText().toString().trim();
                 String proxAp = etProximaAplicacion.getText().toString().trim();
                 String desc = etDescripcion.getText().toString().trim();
@@ -235,34 +266,19 @@ public class AgregarMascota extends AppCompatActivity {
                     fechaAp = hoy;
                 }
 
-                Integer periodicidad = null;
-                if (!TextUtils.isEmpty(perStr)) {
-                    try {
-                        periodicidad = Integer.parseInt(perStr);
-                    } catch (NumberFormatException ex) {
-                        etPeriodicidad.setError("Número no válido");
-                        etPeriodicidad.requestFocus();
-                        return;
-                    }
-                }
+                VacunaPendiente vacuna = new VacunaPendiente(
+                        nombreVac,
+                        folio,
+                        numReg,
+                        desc,
+                        fechaAp,
+                        proxAp
+                );
+                listaVacunas.add(vacuna);
 
-                if (TextUtils.isEmpty(proxAp) && periodicidad != null && periodicidad > 0) {
-                    try {
-                        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
-                        Date base = sdf.parse(fechaAp);
-                        if (base != null) {
-                            Calendar cal = Calendar.getInstance();
-                            cal.setTime(base);
-                            cal.add(Calendar.DAY_OF_YEAR, periodicidad);
-                            proxAp = sdf.format(cal.getTime());
-                        }
-                    } catch (Exception ignored) {
-                    }
-                }
 
-                listaVacunas.add(new VacunaPendiente(
-                        nombreVac, periodicidad, folio, numReg, desc, fechaAp, proxAp
-                ));
+
+
 
                 int total = listaVacunas.size();
                 txtContadorVacunasAgregadas.setText(

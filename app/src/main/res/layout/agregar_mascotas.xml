@@ -68,12 +68,11 @@
 
                 <ImageView
                     android:id="@+id/ivPreviewFoto"
-                    android:layout_width="115dp"
-                    android:layout_height="115dp"
-                    android:contentDescription="Foto de la mascota"
+                    android:layout_width="100dp"
+                    android:layout_height="100dp"
                     android:scaleType="centerCrop"
-                    android:src="@drawable/icon_camara"
-                    app:tint="#8C6239" />
+                    android:adjustViewBounds="true"
+                    android:contentDescription="Foto de la mascota" />
 
                 <TextView
                     android:layout_width="wrap_content"

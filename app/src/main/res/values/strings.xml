@@ -61,4 +61,8 @@
     <string name="txtBorrarDatosDesc">Elimina mascotas y cartillas guardadas</string>
     <string name="btnCerrarSesion">Cerrar sesión</string>
     <string name="txtVersionApp">Mi Huellita · Versión 1.0</string>
+    <string name="txtAnticipacion">Anticipación del aviso</string>
+    <string name="txtAnticipacionDesc">Cuántos días antes de la dosis</string>
+    <string name="txtHoraAviso">Hora del aviso</string>
+    <string name="txtHoraAvisoDesc">A qué hora te avisamos cada día</string>
 </resources>
