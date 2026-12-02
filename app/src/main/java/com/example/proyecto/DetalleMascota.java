@@ -35,6 +35,7 @@ public class DetalleMascota extends AppCompatActivity {
 
     private int idMascotaActual = -1;
     private DataBaseHelper dbHelper;
+    private MascotaDetalle mascotaActual;
     private TextView txtConteoVacunas;
     private LinearLayout contenedorVacunas;
 
@@ -65,7 +66,7 @@ public class DetalleMascota extends AppCompatActivity {
         });
 
         btnNavCuenta.setOnClickListener(v ->
-                Toast.makeText(this, "Cuenta", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.txtCuenta), Toast.LENGTH_SHORT).show()
         );
 
         TextView btnVolver = findViewById(R.id.btnVolverDetalle);
@@ -73,7 +74,7 @@ public class DetalleMascota extends AppCompatActivity {
 
         idMascotaActual = getIntent().getIntExtra("id_mascota", -1);
         if (idMascotaActual == -1) {
-            Toast.makeText(this, "No se encontró la mascota", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.txtMsgMascotaNoEncontrada), Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
@@ -82,8 +83,16 @@ public class DetalleMascota extends AppCompatActivity {
         txtConteoVacunas = findViewById(R.id.txtDetalleConteoVacunas);
         contenedorVacunas = findViewById(R.id.contenedorListaVacunasDetalle);
 
+        TextView btnEditarInfo = findViewById(R.id.btnEditarInfoMascota);
+        btnEditarInfo.setOnClickListener(v -> mostrarDialogoEditarMascota());
+
         Button btnAgregarVacuna = findViewById(R.id.btnAgregarVacunaDetalle);
         btnAgregarVacuna.setOnClickListener(v -> mostrarDialogoNuevaVacuna());
+
+        View btnEliminarMascota = findViewById(R.id.btnEliminarMascota);
+        if (btnEliminarMascota != null) {
+            btnEliminarMascota.setOnClickListener(v -> confirmarEliminarMascota());
+        }
 
         cargarDatosMascota();
     }
@@ -91,10 +100,11 @@ public class DetalleMascota extends AppCompatActivity {
     private void cargarDatosMascota() {
         MascotaDetalle mascota = dbHelper.obtenerDetalleMascota(idMascotaActual);
         if (mascota == null) {
-            Toast.makeText(this, "Mascota no encontrada en la base de datos", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.txtMsgMascotaNoEncontradaDb), Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
+        mascotaActual = mascota;
 
         ImageView ivFoto = findViewById(R.id.ivDetalleFoto);
         TextView txtNombre = findViewById(R.id.txtDetalleNombre);
@@ -115,30 +125,123 @@ public class DetalleMascota extends AppCompatActivity {
         }
 
         txtNombre.setText(mascota.getNombre());
-        txtRaza.setText(!TextUtils.isEmpty(mascota.getRaza()) ? mascota.getRaza() : "Mestizo");
+        txtRaza.setText(!TextUtils.isEmpty(mascota.getRaza())
+                ? mascota.getRaza()
+                : getString(R.string.txtRazaMestizoDetalle));
 
         int anioActual = Calendar.getInstance().get(Calendar.YEAR);
         int edad = mascota.getAnoNacimiento() > 0 ? Math.max(0, anioActual - mascota.getAnoNacimiento()) : 0;
-        String edadStr = edad + (edad == 1 ? " año" : " años");
+        int resAnio = (edad == 1) ? R.string.txtAnioSingular : R.string.txtAnioPlural;
+        String edadStr = getString(resAnio, edad);
         if (mascota.getAnoNacimiento() > 0) {
-            edadStr += " (Nacido en " + mascota.getAnoNacimiento() + ")";
+            edadStr += getString(R.string.txtNacidoEn, mascota.getAnoNacimiento());
         }
-        txtEdad.setText("Edad: " + edadStr);
+        txtEdad.setText(getString(R.string.txtPrefijoEdad, edadStr));
 
         String pesoStr = mascota.getPeso() > 0
-                ? String.format(Locale.getDefault(), "%.1f kg", mascota.getPeso())
-                : "No registrado";
-        txtPeso.setText("Peso: " + pesoStr);
+                ? getString(R.string.txtPesoKgFormato, mascota.getPeso())
+                : getString(R.string.txtPesoNoRegistrado);
+        txtPeso.setText(getString(R.string.txtPrefijoPeso, pesoStr));
 
-        txtSexo.setText("Sexo: " + (mascota.getSexo() == 1 ? "Hembra" : "Macho"));
-        txtEsterilizado.setText("Esterilizado/a: " + (mascota.getEsterilizado() == 1 ? "Sí" : "No"));
+        String sexoStr = getString(mascota.getSexo() == 1 ? R.string.txtSexoHembra : R.string.txtSexoMacho);
+        txtSexo.setText(getString(R.string.txtPrefijoSexo, sexoStr));
+
+        String estStr = getString(mascota.getEsterilizado() == 1 ? R.string.txtSi : R.string.txtNo);
+        txtEsterilizado.setText(getString(R.string.txtPrefijoEsterilizado, estStr));
 
         List<VacunaDetalle> vacunas = mascota.getVacunas();
         int totalVacunas = vacunas.size();
-        txtConteoVacunas.setText(totalVacunas + (totalVacunas == 1 ? " dosis" : " dosis"));
+        int resDosis = (totalVacunas == 1) ? R.string.txtDosisSingular : R.string.txtDosisPlural;
+        txtConteoVacunas.setText(getString(resDosis, totalVacunas));
 
         contenedorVacunas.removeAllViews();
         mostrarListaVacunas(contenedorVacunas, vacunas);
+    }
+
+    private void mostrarDialogoEditarMascota() {
+        if (mascotaActual == null) return;
+
+        ScrollView scrollModal = new ScrollView(this);
+        scrollModal.setBackgroundColor(Color.parseColor("#FAF8F5"));
+
+        LinearLayout contenedor = new LinearLayout(this);
+        contenedor.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (18 * getResources().getDisplayMetrics().density);
+        contenedor.setPadding(pad, pad, pad, pad);
+        scrollModal.addView(contenedor);
+
+        String pesoInicial = mascotaActual.getPeso() > 0
+                ? String.valueOf(mascotaActual.getPeso())
+                : "";
+
+        EditText etPeso = crearCampoModal(
+                contenedor,
+                getString(R.string.txtLblPesoKg),
+                getString(R.string.txtHintPesoKg),
+                InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL,
+                pesoInicial
+        );
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.txtTituloEditarMascota))
+                .setView(scrollModal)
+                .setPositiveButton(getString(R.string.btnGuardarCambios), null)
+                .setNegativeButton(getString(R.string.btnCancelarModal), null)
+                .create();
+
+        dialog.setOnShowListener(d -> {
+            Button btnGuardar = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            btnGuardar.setOnClickListener(v -> {
+                String pesoStr = etPeso.getText().toString().trim();
+
+                double peso = 0.0;
+                if (!TextUtils.isEmpty(pesoStr)) {
+                    try {
+                        peso = Double.parseDouble(pesoStr);
+                        if (peso < 0) {
+                            etPeso.setError(getString(R.string.txtErrPesoNoValido));
+                            etPeso.requestFocus();
+                            return;
+                        }
+                    } catch (NumberFormatException e) {
+                        etPeso.setError(getString(R.string.txtErrPesoNoValido));
+                        etPeso.requestFocus();
+                        return;
+                    }
+                }
+
+                int anioActual = Calendar.getInstance().get(Calendar.YEAR);
+                int edadAnios = mascotaActual.getAnoNacimiento() > 0
+                        ? Math.max(0, anioActual - mascotaActual.getAnoNacimiento())
+                        : 0;
+
+                String razaActual = !TextUtils.isEmpty(mascotaActual.getRaza())
+                        ? mascotaActual.getRaza()
+                        : getString(R.string.txtRazaMestizoDetalle);
+
+                boolean ok = dbHelper.actualizarMascota(
+                        idMascotaActual,
+                        mascotaActual.getNombre(),
+                        razaActual,
+                        edadAnios,
+                        peso,
+                        mascotaActual.getEsterilizado(),
+                        mascotaActual.getSexo(),
+                        mascotaActual.getFoto()
+                );
+
+                if (ok) {
+                    Toast.makeText(this, getString(R.string.txtMsgMascotaActualizada), Toast.LENGTH_SHORT).show();
+                    setResult(RESULT_OK);
+                    cargarDatosMascota();
+                    dialog.dismiss();
+                } else {
+                    Toast.makeText(this, getString(R.string.txtMsgErrorActualizarMascota), Toast.LENGTH_SHORT).show();
+                }
+            });
+        });
+
+        dialog.show();
     }
 
     private void mostrarDialogoNuevaVacuna() {
@@ -154,38 +257,56 @@ public class DetalleMascota extends AppCompatActivity {
         String hoy = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
 
         EditText etNombreVacuna = crearCampoModal(
-                contenedor, "Nombre de la vacuna *", "Ej. Rabia, Séxtuple",
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS, ""
+                contenedor,
+                getString(R.string.txtLblNombreVacuna),
+                getString(R.string.txtHintNombreVacuna),
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS,
+                ""
         );
         EditText etFolioLote = crearCampoModal(
-                contenedor, "Folio / Lote *", "Ej. LOT-2026-A1",
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS, ""
+                contenedor,
+                getString(R.string.txtLblFolioLote),
+                getString(R.string.txtHintFolioLote),
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS,
+                ""
         );
         EditText etNumRegistro = crearCampoModal(
-                contenedor, "Número de registro *", "Ej. SAGARPA-1234",
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS, ""
+                contenedor,
+                getString(R.string.txtLblNumRegistro),
+                getString(R.string.txtHintNumRegistro),
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS,
+                ""
         );
         EditText etFechaAplicacion = crearCampoModal(
-                contenedor, "Fecha de aplicación * (toca para elegir)", "AAAA-MM-DD",
-                InputType.TYPE_CLASS_DATETIME, hoy
+                contenedor,
+                getString(R.string.txtLblFechaAplicacion),
+                getString(R.string.txtHintFechaAplicacion),
+                InputType.TYPE_CLASS_DATETIME,
+                hoy
         );
         EditText etProximaAplicacion = crearCampoModal(
-                contenedor, "Próxima aplicación (toca para elegir)", "AAAA-MM-DD (opcional)",
-                InputType.TYPE_CLASS_DATETIME, ""
+                contenedor,
+                getString(R.string.txtLblProximaAplicacion),
+                getString(R.string.txtHintProximaAplicacion),
+                InputType.TYPE_CLASS_DATETIME,
+                ""
         );
         EditText etDescripcion = crearCampoModal(
-                contenedor, "Descripción", "Notas o refuerzo (opcional)",
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, ""
+                contenedor,
+                getString(R.string.txtLblDescripcionVacuna),
+                getString(R.string.txtHintDescripcionVacuna),
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES,
+                ""
         );
 
         configurarSelectorFecha(etFechaAplicacion, true);
         configurarSelectorFecha(etProximaAplicacion, false);
 
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Agregar vacuna")
+                .setTitle(getString(R.string.txtTituloDialogoVacuna))
                 .setView(scrollModal)
-                .setPositiveButton("Guardar vacuna", null)
-                .setNegativeButton("Cancelar", null)
+                .setPositiveButton(getString(R.string.btnGuardarVacunaModal), null)
+                .setNegativeButton(getString(R.string.btnCancelarModal), null)
                 .create();
 
         dialog.setOnShowListener(d -> {
@@ -199,17 +320,17 @@ public class DetalleMascota extends AppCompatActivity {
                 String desc = etDescripcion.getText().toString().trim();
 
                 if (TextUtils.isEmpty(nombreVac)) {
-                    etNombreVacuna.setError("Campo obligatorio");
+                    etNombreVacuna.setError(getString(R.string.txtErrCampoObligatorio));
                     etNombreVacuna.requestFocus();
                     return;
                 }
                 if (TextUtils.isEmpty(folio)) {
-                    etFolioLote.setError("Campo obligatorio");
+                    etFolioLote.setError(getString(R.string.txtErrCampoObligatorio));
                     etFolioLote.requestFocus();
                     return;
                 }
                 if (TextUtils.isEmpty(numReg)) {
-                    etNumRegistro.setError("Campo obligatorio");
+                    etNumRegistro.setError(getString(R.string.txtErrCampoObligatorio));
                     etNumRegistro.requestFocus();
                     return;
                 }
@@ -218,21 +339,192 @@ public class DetalleMascota extends AppCompatActivity {
                 }
 
                 VacunaPendiente nueva = new VacunaPendiente(
-                        nombreVac,folio, numReg, desc, fechaAp, proxAp
+                        nombreVac, folio, numReg, desc, fechaAp, proxAp
                 );
 
                 if (dbHelper.agregarVacunaAMascota(idMascotaActual, nueva)) {
-                    Toast.makeText(this, "Vacuna agregada", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, getString(R.string.txtMsgVacunaAgregada), Toast.LENGTH_SHORT).show();
                     setResult(RESULT_OK);
                     cargarDatosMascota();
                     dialog.dismiss();
                 } else {
-                    Toast.makeText(this, "Error al guardar la vacuna", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, getString(R.string.txtMsgErrorGuardarVacuna), Toast.LENGTH_SHORT).show();
                 }
             });
         });
 
         dialog.show();
+    }
+
+    private void mostrarDialogoEditarVacuna(VacunaDetalle vacuna) {
+        if (vacuna == null) return;
+
+        ScrollView scrollModal = new ScrollView(this);
+        scrollModal.setBackgroundColor(Color.parseColor("#FAF8F5"));
+
+        LinearLayout contenedor = new LinearLayout(this);
+        contenedor.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (18 * getResources().getDisplayMetrics().density);
+        contenedor.setPadding(pad, pad, pad, pad);
+        scrollModal.addView(contenedor);
+
+        String hoy = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
+
+        EditText etNombreVacuna = crearCampoModal(
+                contenedor,
+                getString(R.string.txtLblNombreVacuna),
+                getString(R.string.txtHintNombreVacuna),
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS,
+                vacuna.getNombre()
+        );
+        EditText etFolioLote = crearCampoModal(
+                contenedor,
+                getString(R.string.txtLblFolioLote),
+                getString(R.string.txtHintFolioLote),
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS,
+                vacuna.getFolioLote()
+        );
+        EditText etNumRegistro = crearCampoModal(
+                contenedor,
+                getString(R.string.txtLblNumRegistro),
+                getString(R.string.txtHintNumRegistro),
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS,
+                vacuna.getNumeroRegistro()
+        );
+        EditText etFechaAplicacion = crearCampoModal(
+                contenedor,
+                getString(R.string.txtLblFechaAplicacion),
+                getString(R.string.txtHintFechaAplicacion),
+                InputType.TYPE_CLASS_DATETIME,
+                vacuna.getFechaAplicacion()
+        );
+        EditText etProximaAplicacion = crearCampoModal(
+                contenedor,
+                getString(R.string.txtLblProximaAplicacion),
+                getString(R.string.txtHintProximaAplicacion),
+                InputType.TYPE_CLASS_DATETIME,
+                vacuna.getProximaAplicacion() != null ? vacuna.getProximaAplicacion() : ""
+        );
+        EditText etDescripcion = crearCampoModal(
+                contenedor,
+                getString(R.string.txtLblDescripcionVacuna),
+                getString(R.string.txtHintDescripcionVacuna),
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES,
+                vacuna.getDescripcion() != null ? vacuna.getDescripcion() : ""
+        );
+
+        configurarSelectorFecha(etFechaAplicacion, true);
+        configurarSelectorFecha(etProximaAplicacion, false);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.txtTituloEditarVacuna))
+                .setView(scrollModal)
+                .setPositiveButton(getString(R.string.btnGuardarCambios), null)
+                .setNegativeButton(getString(R.string.btnCancelarModal), null)
+                .create();
+
+        dialog.setOnShowListener(d -> {
+            Button btnGuardar = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            btnGuardar.setOnClickListener(v -> {
+                String nombreVac = etNombreVacuna.getText().toString().trim();
+                String folio = etFolioLote.getText().toString().trim();
+                String numReg = etNumRegistro.getText().toString().trim();
+                String fechaAp = etFechaAplicacion.getText().toString().trim();
+                String proxAp = etProximaAplicacion.getText().toString().trim();
+                String desc = etDescripcion.getText().toString().trim();
+
+                if (TextUtils.isEmpty(nombreVac)) {
+                    etNombreVacuna.setError(getString(R.string.txtErrCampoObligatorio));
+                    etNombreVacuna.requestFocus();
+                    return;
+                }
+                if (TextUtils.isEmpty(folio)) {
+                    etFolioLote.setError(getString(R.string.txtErrCampoObligatorio));
+                    etFolioLote.requestFocus();
+                    return;
+                }
+                if (TextUtils.isEmpty(numReg)) {
+                    etNumRegistro.setError(getString(R.string.txtErrCampoObligatorio));
+                    etNumRegistro.requestFocus();
+                    return;
+                }
+                if (TextUtils.isEmpty(fechaAp)) {
+                    fechaAp = hoy;
+                }
+
+                boolean ok = dbHelper.actualizarVacunaDeMascota(
+                        idMascotaActual,
+                        vacuna.getNombre(),
+                        vacuna.getFolioLote(),
+                        vacuna.getNumeroRegistro(),
+                        nombreVac,
+                        folio,
+                        numReg,
+                        desc,
+                        fechaAp,
+                        proxAp
+                );
+
+                if (ok) {
+                    Toast.makeText(this, getString(R.string.txtMsgVacunaActualizada), Toast.LENGTH_SHORT).show();
+                    setResult(RESULT_OK);
+                    cargarDatosMascota();
+                    dialog.dismiss();
+                } else {
+                    Toast.makeText(this, getString(R.string.txtMsgErrorActualizarVacuna), Toast.LENGTH_SHORT).show();
+                }
+            });
+        });
+
+        dialog.show();
+    }
+
+    private void confirmarEliminarVacuna(VacunaDetalle vacuna) {
+        if (vacuna == null) return;
+
+        new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.txtTituloConfirmarEliminarVacuna))
+                .setMessage(getString(R.string.txtMsgConfirmarEliminarVacuna))
+                .setPositiveButton(getString(R.string.btnConfirmarEliminar), (dialog, which) -> {
+                    boolean ok = dbHelper.eliminarVacunaDeMascota(
+                            idMascotaActual,
+                            vacuna.getNombre(),
+                            vacuna.getFolioLote(),
+                            vacuna.getNumeroRegistro()
+                    );
+                    if (ok) {
+                        Toast.makeText(this, getString(R.string.txtMsgVacunaEliminada), Toast.LENGTH_SHORT).show();
+                        setResult(RESULT_OK);
+                        cargarDatosMascota();
+                    } else {
+                        Toast.makeText(this, getString(R.string.txtMsgErrorEliminarVacuna), Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton(getString(R.string.btnCancelarModal), null)
+                .show();
+    }
+
+    private void confirmarEliminarMascota() {
+        if (mascotaActual == null) return;
+
+        String nombreMascota = !TextUtils.isEmpty(mascotaActual.getNombre())
+                ? mascotaActual.getNombre()
+                : getString(R.string.txtNombreDetallePlaceholder);
+
+        new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.txtTituloConfirmarEliminarMascota))
+                .setMessage(getString(R.string.txtMsgConfirmarEliminarMascota, nombreMascota))
+                .setPositiveButton(getString(R.string.btnConfirmarEliminar), (dialog, which) -> {
+                    if (dbHelper.eliminarMascotaPorId(idMascotaActual)) {
+                        Toast.makeText(this, getString(R.string.txtMsgMascotaEliminada), Toast.LENGTH_SHORT).show();
+                        setResult(RESULT_OK);
+                        finish();
+                    } else {
+                        Toast.makeText(this, getString(R.string.txtMsgErrorEliminarMascota), Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton(getString(R.string.btnCancelarModal), null)
+                .show();
     }
 
     private void configurarSelectorFecha(EditText campoFecha, boolean esFechaAplicacion) {
@@ -311,7 +603,7 @@ public class DetalleMascota extends AppCompatActivity {
 
         if (vacunas.isEmpty()) {
             TextView tvVacio = new TextView(this);
-            tvVacio.setText("Aún no hay vacunas registradas para esta mascota.");
+            tvVacio.setText(getString(R.string.txtSinVacunasRegistradas));
             tvVacio.setTextColor(Color.parseColor("#6E7772"));
             tvVacio.setBackgroundColor(Color.WHITE);
             tvVacio.setPadding(pad, pad, pad, pad);
@@ -340,9 +632,9 @@ public class DetalleMascota extends AppCompatActivity {
             card.addView(tvTitulo);
 
             TextView tvFechas = new TextView(this);
-            StringBuilder sbFechas = new StringBuilder("Aplicada: ").append(v.getFechaAplicacion());
+            StringBuilder sbFechas = new StringBuilder(getString(R.string.txtFechaAplicada, v.getFechaAplicacion()));
             if (!TextUtils.isEmpty(v.getProximaAplicacion())) {
-                sbFechas.append("  ·  Próxima: ").append(v.getProximaAplicacion());
+                sbFechas.append(getString(R.string.txtProximaAplicada, v.getProximaAplicacion()));
             }
             tvFechas.setText(sbFechas.toString());
             tvFechas.setTextColor(Color.parseColor("#355847"));
@@ -351,10 +643,8 @@ public class DetalleMascota extends AppCompatActivity {
             card.addView(tvFechas);
 
             TextView tvLote = new TextView(this);
-            StringBuilder sbLote = new StringBuilder("Lote: ").append(v.getFolioLote())
-                    .append("  ·  Registro: ").append(v.getNumeroRegistro());
-
-            tvLote.setText(sbLote.toString());
+            String loteStr = getString(R.string.txtLoteYRegistro, v.getFolioLote(), v.getNumeroRegistro());
+            tvLote.setText(loteStr);
             tvLote.setTextColor(Color.parseColor("#55615A"));
             tvLote.setTextSize(12f);
             tvLote.setPadding(0, (int) (4 * density), 0, 0);
@@ -362,12 +652,35 @@ public class DetalleMascota extends AppCompatActivity {
 
             if (!TextUtils.isEmpty(v.getDescripcion())) {
                 TextView tvDesc = new TextView(this);
-                tvDesc.setText("Notas: " + v.getDescripcion());
+                tvDesc.setText(getString(R.string.txtNotasVacuna, v.getDescripcion()));
                 tvDesc.setTextColor(Color.parseColor("#6E7772"));
                 tvDesc.setTextSize(12f);
                 tvDesc.setPadding(0, (int) (4 * density), 0, 0);
                 card.addView(tvDesc);
             }
+
+            LinearLayout filaAcciones = new LinearLayout(this);
+            filaAcciones.setOrientation(LinearLayout.HORIZONTAL);
+            filaAcciones.setPadding(0, (int) (8 * density), 0, 0);
+
+            TextView btnEditarVacuna = new TextView(this);
+            btnEditarVacuna.setText(getString(R.string.btnEditarVacuna));
+            btnEditarVacuna.setTextColor(Color.parseColor("#2F5D46"));
+            btnEditarVacuna.setTextSize(12f);
+            btnEditarVacuna.setTypeface(null, Typeface.BOLD);
+            btnEditarVacuna.setPadding(0, 0, (int) (18 * density), 0);
+            btnEditarVacuna.setOnClickListener(view -> mostrarDialogoEditarVacuna(v));
+            filaAcciones.addView(btnEditarVacuna);
+
+            TextView btnEliminarVacuna = new TextView(this);
+            btnEliminarVacuna.setText(getString(R.string.btnEliminarVacuna));
+            btnEliminarVacuna.setTextColor(Color.parseColor("#B3261E"));
+            btnEliminarVacuna.setTextSize(12f);
+            btnEliminarVacuna.setTypeface(null, Typeface.BOLD);
+            btnEliminarVacuna.setOnClickListener(view -> confirmarEliminarVacuna(v));
+            filaAcciones.addView(btnEliminarVacuna);
+
+            card.addView(filaAcciones);
 
             contenedor.addView(card, params);
         }

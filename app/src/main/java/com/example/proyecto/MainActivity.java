@@ -38,6 +38,7 @@ public class MainActivity extends AppCompatActivity {
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() == RESULT_OK) {
                     cargarCartillasMascotas();
+                    actualizarCampana();
                 }
             });
 
@@ -46,6 +47,15 @@ public class MainActivity extends AppCompatActivity {
                 if (result.getResultCode() == RESULT_OK) {
                     mostrarSaludo();
                     cargarCartillasMascotas();
+                    actualizarCampana();
+                }
+            });
+
+    private final ActivityResultLauncher<Intent> detalleMascotaLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK) {
+                    cargarCartillasMascotas();
+                    actualizarCampana();
                 }
             });
 
@@ -64,7 +74,6 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // Usuario que inició sesión; si no hay, regresa al login
         idUsuarioActual = getIntent().getIntExtra("id_usuario", -1);
         if (idUsuarioActual <= 0) {
             startActivity(new Intent(this, InicioSesion.class));
@@ -81,7 +90,6 @@ public class MainActivity extends AppCompatActivity {
             return insets;
         });
 
-        // 1. Fecha de hoy
         TextView txtFecha = findViewById(R.id.txtFecha);
         Locale localeEs = new Locale("es", "MX");
         Calendar calendar = Calendar.getInstance();
@@ -90,24 +98,20 @@ public class MainActivity extends AppCompatActivity {
         String fechaFormateada = fechaRaw.substring(0, 1).toUpperCase(localeEs) + fechaRaw.substring(1);
         txtFecha.setText(fechaFormateada);
 
-        // 2. Saludo con nombre de usuario desde SQLite
         dbHelper = new DataBaseHelper(this);
         txtSaludo = findViewById(R.id.txtSaludo);
         mostrarSaludo();
 
-        // 3. Miniaturas de cartillas en RecyclerView
         rvMascotas = findViewById(R.id.rvMascotas);
         rvMascotas.setLayoutManager(new LinearLayoutManager(this));
         cargarCartillasMascotas();
 
-        // 3.1 Recordatorios de próximas dosis: canal, usuario que recibe los avisos y alarma diaria
         Recordatorios.crearCanal(this);
         Recordatorios.guardarUsuarioAvisos(this, idUsuarioActual);
         if (Recordatorios.avisosDeDosisHabilitados(this) && Recordatorios.necesitaPedirPermiso(this)) {
             permisoNotificacionesLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
         }
 
-        // 4. Eventos de la barra superior
         ImageView ivAjustes = findViewById(R.id.ivAjustes);
         ivCampana = findViewById(R.id.ivCampana);
         actualizarCampana();
@@ -120,7 +124,6 @@ public class MainActivity extends AppCompatActivity {
 
         ivCampana.setOnClickListener(v -> mostrarDosisProximas());
 
-        // 5. Eventos de la barra inferior
         LinearLayout btnNavInicio = findViewById(R.id.btnNavInicio);
         LinearLayout btnNavAgregar = findViewById(R.id.btnNavAgregar);
         LinearLayout btnNavCuenta = findViewById(R.id.btnNavCuenta);
@@ -139,13 +142,12 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Al volver de Ajustes, de agregar una mascota, etc., la campana puede cambiar
         if (idUsuarioActual > 0 && dbHelper != null) {
+            cargarCartillasMascotas();
             actualizarCampana();
         }
     }
 
-    /** Campana con aviso si hay dosis por aplicarse (según la anticipación de Ajustes). */
     private void actualizarCampana() {
         List<DosisProxima> pendientes =
                 dbHelper.obtenerDosisProximas(idUsuarioActual, Recordatorios.diasAntes(this));
@@ -154,7 +156,6 @@ public class MainActivity extends AppCompatActivity {
                 : R.drawable.icon_connotificacion);
     }
 
-    /** Lista las dosis próximas o vencidas; al tocar una se abre la ficha de esa mascota. */
     private void mostrarDosisProximas() {
         List<DosisProxima> pendientes =
                 dbHelper.obtenerDosisProximas(idUsuarioActual, Recordatorios.diasAntes(this));
@@ -179,7 +180,8 @@ public class MainActivity extends AppCompatActivity {
                 .setItems(lineas, (dialogo, cual) -> {
                     Intent intent = new Intent(MainActivity.this, DetalleMascota.class);
                     intent.putExtra("id_mascota", pendientes.get(cual).getIdMascota());
-                    startActivity(intent);
+                    intent.putExtra("id_usuario", idUsuarioActual);
+                    detalleMascotaLauncher.launch(intent);
                 })
                 .setNegativeButton("Cerrar", null)
                 .show();
@@ -199,10 +201,9 @@ public class MainActivity extends AppCompatActivity {
         MascotaCartillaAdapter adapter = new MascotaCartillaAdapter(cartillas, mascota -> {
             Intent intent = new Intent(MainActivity.this, DetalleMascota.class);
             intent.putExtra("id_mascota", mascota.getIdMascota());
-            startActivity(intent);
+            intent.putExtra("id_usuario", idUsuarioActual);
+            detalleMascotaLauncher.launch(intent);
         });
         rvMascotas.setAdapter(adapter);
     }
-
-
 }

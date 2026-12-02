@@ -1,5 +1,7 @@
 <resources>
-    <string name="app_name">Proyecto</string>
+    <string name="app_name">Pettrack</string>
+
+    <!-- Menu -->
     <string name="btnAgregar">Agregar</string>
     <string name="txtMenM">Todo el cuidado de tus compañeros, en un solo lugar\n</string>
     <string name="txtMisMas">Mis mascotas</string>
@@ -23,6 +25,121 @@
     <string name="btnAgregarVacuna">Agregar vacuna</string>
     <string name="btnGuardarMascota">Guardar mascota</string>
     <string name="AlertaGuardado">* Campos obligatorios · Guardado local en SQLite.</string>
+
+    <!-- Agregar mascotas -->
+    <string name="txtNueCom"></string>
+    <string name="txtPeso">Peso (kg)</string>
+    <string name="txtGenero">Sexo / Genero</string>
+    <string name="txtMacho">Macho</string>
+    <string name="txtHembra">Hembra</string>
+    <string name="txtInicio">inicio</string>
+    <string name="txtAgregar">Agregar</string>
+    <string name="txtCuenta">Cuenta</string>
+    <string name="txtHintAnioNacimiento">Ej. 2023</string>
+    <string name="txtHintPesoKg">Ej. 8.5</string>
+    <string name="txtDescFotoMascota">Foto de la mascota</string>
+    <string name="txtDescMascota">Mascota</string>
+    <string name="txtDescCartilla">Cartilla</string>
+    <string name="txtDescAgregarVacuna">Agregar vacuna</string>
+    <string name="txtDescInicio">Inicio</string>
+    <string name="txtDescAgregar">Agregar</string>
+    <string name="txtDescCuenta">Cuenta</string>
+    <string name="txtMsgPermisoCamara">Debes permitir el acceso a la cámara para tomar la foto</string>
+    <string name="txtMsgErrorCarpetaFotos">No se pudo crear la carpeta de fotos</string>
+    <string name="txtMsgErrorAbrirCamara">No se pudo abrir la cámara</string>
+    <string name="txtTituloFotoMascota">Foto de la mascota</string>
+    <string name="txtOpcionTomarFoto">Tomar foto con cámara</string>
+    <string name="txtOpcionElegirGaleria">Elegir de galería</string>
+    <string name="txtTituloDialogoVacuna">Agregar vacuna</string>
+    <string name="txtLblNombreVacuna">Nombre de la vacuna *</string>
+    <string name="txtHintNombreVacuna">Ej. Rabia, Séxtuple</string>
+    <string name="txtLblFolioLote">Folio / Lote *</string>
+    <string name="txtHintFolioLote">Ej. LOT-2026-A1</string>
+    <string name="txtLblNumRegistro">Número de registro *</string>
+    <string name="txtHintNumRegistro">Ej. SAGARPA-1234</string>
+    <string name="txtLblFechaAplicacion">Fecha de aplicación * (toca para elegir)</string>
+    <string name="txtHintFechaAplicacion">AAAA-MM-DD</string>
+    <string name="txtLblProximaAplicacion">Próxima aplicación (toca para elegir)</string>
+    <string name="txtHintProximaAplicacion">AAAA-MM-DD (opcional)</string>
+    <string name="txtLblDescripcionVacuna">Descripción</string>
+    <string name="txtHintDescripcionVacuna">Notas o refuerzo (opcional)</string>
+    <string name="btnGuardarVacunaModal">Guardar vacuna</string>
+    <string name="btnCancelarModal">Cancelar</string>
+    <string name="txtErrCampoObligatorio">Campo obligatorio</string>
+    <string name="txtErrRellenaCampo">Rellena este campo.</string>
+    <string name="txtErrAnioNoValido">Año no válido</string>
+    <string name="txtErrPesoNoValido">Peso no válido</string>
+    <string name="txtRazaPorDefecto">Mestizo</string>
+    <string name="txtFormatoDosisAgregada">%1$d dosis agregada (%2$s · %3$s)</string>
+    <string name="txtFormatoDosisAgregadas">%1$d dosis agregadas (%2$s · %3$s)</string>
+    <string name="txtMsgMascotaGuardada">%1$s guardado correctamente</string>
+    <string name="txtMsgErrorGuardarSqlite">Error al guardar en SQLite</string>
+
+    <!-- Detalle mascota -->
+    <string name="btnVolverDetalle">← Volver</string>
+    <string name="txtCartillaDigital">CARTILLA DIGITAL</string>
+    <string name="txtDescFotoDetalle">Foto de mascota</string>
+    <string name="txtNombreDetallePlaceholder">Nombre</string>
+    <string name="txtRazaDetallePlaceholder">Raza</string>
+    <string name="txtTituloInfoGeneral">Información general</string>
+    <string name="txtEdadPlaceholder">Edad / Año de nacimiento: -</string>
+    <string name="txtPesoPlaceholder">Peso: -</string>
+    <string name="txtSexoPlaceholder">Sexo: -</string>
+    <string name="txtEsterilizadoPlaceholder">Esterilizado/a: -</string>
+    <string name="txtTituloHistorialVacunas">Historial de vacunación</string>
+    <string name="txtConteoDosisCero">0 dosis</string>
+    <string name="btnAgregarVacunaDetalle">+ Agregar vacuna</string>
+    <string name="txtDescInicioDetalle">Inicio</string>
+    <string name="txtDescAgregarDetalle">Agregar</string>
+    <string name="txtDescCuentaDetalle">Cuenta</string>
+
+    <string name="txtMsgMascotaNoEncontrada">No se encontró la mascota</string>
+    <string name="txtMsgMascotaNoEncontradaDb">Mascota no encontrada en la base de datos</string>
+    <string name="txtRazaMestizoDetalle">Mestizo</string>
+    <string name="txtAnioSingular">%1$d año</string>
+    <string name="txtAnioPlural">%1$d años</string>
+    <string name="txtNacidoEn"> (Nacido en %1$d)</string>
+    <string name="txtPrefijoEdad">Edad: %1$s</string>
+    <string name="txtPesoKgFormato">%1$.1f kg</string>
+    <string name="txtPesoNoRegistrado">No registrado</string>
+    <string name="txtPrefijoPeso">Peso: %1$s</string>
+    <string name="txtSexoHembra">Hembra</string>
+    <string name="txtSexoMacho">Macho</string>
+    <string name="txtPrefijoSexo">Sexo: %1$s</string>
+    <string name="txtSi">Sí</string>
+    <string name="txtNo">No</string>
+    <string name="txtPrefijoEsterilizado">Esterilizado/a: %1$s</string>
+    <string name="txtDosisSingular">%1$d dosis</string>
+    <string name="txtDosisPlural">%1$d dosis</string>
+    <string name="txtSinVacunasRegistradas">Aún no hay vacunas registradas para esta mascota.</string>
+    <string name="txtFechaAplicada">Aplicada: %1$s</string>
+    <string name="txtProximaAplicada">  ·  Próxima: %1$s</string>
+    <string name="txtLoteYRegistro">Lote: %1$s  ·  Registro: %2$s</string>
+    <string name="txtNotasVacuna">Notas: %1$s</string>
+    <string name="txtMsgVacunaAgregada">Vacuna agregada</string>
+    <string name="txtMsgErrorGuardarVacuna">Error al guardar la vacuna</string>
+    <string name="btnEditarInfoMascota">Editar</string>
+    <string name="btnEditarVacuna">Editar vacuna</string>
+    <string name="txtTituloEditarMascota">Editar información</string>
+    <string name="btnGuardarCambios">Guardar cambios</string>
+    <string name="txtLblPesoKg">Peso (kg)</string>
+    <string name="txtMsgMascotaActualizada">Información actualizada</string>
+    <string name="txtMsgErrorActualizarMascota">No se pudo actualizar la mascota</string>
+    <string name="txtTituloEditarVacuna">Editar vacuna</string>
+    <string name="txtMsgVacunaActualizada">Vacuna actualizada</string>
+    <string name="txtMsgErrorActualizarVacuna">No se pudo actualizar la vacuna</string>
+    <string name="btnEliminarVacuna">Eliminar</string>
+    <string name="txtTituloConfirmarEliminarVacuna">Eliminar vacuna</string>
+    <string name="txtMsgConfirmarEliminarVacuna">¿Estás seguro de que deseas eliminar esta vacuna?</string>
+    <string name="btnConfirmarEliminar">Sí, eliminar</string>
+    <string name="txtMsgVacunaEliminada">Vacuna eliminada</string>
+    <string name="txtMsgErrorEliminarVacuna">No se pudo eliminar la vacuna</string>
+
+    <string name="btnEliminarMascota">Eliminar cartilla</string>
+    <string name="txtTituloConfirmarEliminarMascota">Eliminar mascota</string>
+    <string name="txtMsgConfirmarEliminarMascota">¿Estás seguro de que deseas eliminar a %1$s y todo su historial de vacunación?</string>
+    <string name="txtMsgMascotaEliminada">Mascota eliminada</string>
+    <string name="txtMsgErrorEliminarMascota">No se pudo eliminar la mascota</string>
 
     <!-- Inicio de sesión -->
     <string name="txtNombreApp">Mi Huellita</string>

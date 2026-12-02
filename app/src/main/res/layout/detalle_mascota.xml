@@ -27,7 +27,7 @@
             android:clickable="true"
             android:focusable="true"
             android:paddingVertical="8dp"
-            android:text="← Volver"
+            android:text="@string/btnVolverDetalle"
             android:textColor="#355847"
             android:textSize="15sp"
             android:textStyle="bold" />
@@ -38,7 +38,7 @@
             android:layout_weight="1"
             android:gravity="end"
             android:letterSpacing="0.08"
-            android:text="CARTILLA DIGITAL"
+            android:text="@string/txtCartillaDigital"
             android:textColor="#D67A3E"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -75,7 +75,7 @@
                     android:id="@+id/ivDetalleFoto"
                     android:layout_width="120dp"
                     android:layout_height="120dp"
-                    android:contentDescription="Foto de mascota"
+                    android:contentDescription="@string/txtDescFotoDetalle"
                     android:scaleType="centerCrop"
                     android:src="@drawable/icon_usuario" />
 
@@ -84,7 +84,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
-                    android:text="Nombre"
+                    android:text="@string/txtNombreDetallePlaceholder"
                     android:textColor="#1F2421"
                     android:textSize="26sp"
                     android:textStyle="bold" />
@@ -94,20 +94,42 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Raza"
+                    android:text="@string/txtRazaDetallePlaceholder"
                     android:textColor="#6E7772"
                     android:textSize="15sp" />
             </LinearLayout>
 
             <!-- Datos generales -->
-            <TextView
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
-                android:text="Información general"
-                android:textColor="#1F2421"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/txtTituloInfoGeneral"
+                    android:textColor="#1F2421"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnEditarInfoMascota"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="4dp"
+                    android:text="@string/btnEditarInfoMascota"
+                    android:textColor="#355847"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -121,7 +143,7 @@
                     android:id="@+id/txtDetalleEdad"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Edad / Año de nacimiento: -"
+                    android:text="@string/txtEdadPlaceholder"
                     android:textColor="#2F3E38"
                     android:textSize="14sp" />
 
@@ -130,7 +152,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:text="Peso: -"
+                    android:text="@string/txtPesoPlaceholder"
                     android:textColor="#2F3E38"
                     android:textSize="14sp" />
 
@@ -139,7 +161,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:text="Sexo: -"
+                    android:text="@string/txtSexoPlaceholder"
                     android:textColor="#2F3E38"
                     android:textSize="14sp" />
 
@@ -148,10 +170,11 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:text="Esterilizado/a: -"
+                    android:text="@string/txtEsterilizadoPlaceholder"
                     android:textColor="#2F3E38"
                     android:textSize="14sp" />
             </LinearLayout>
+
 
             <!-- Historial de vacunación -->
             <LinearLayout
@@ -165,7 +188,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Historial de vacunación"
+                    android:text="@string/txtTituloHistorialVacunas"
                     android:textColor="#1F2421"
                     android:textSize="18sp"
                     android:textStyle="bold" />
@@ -177,7 +200,7 @@
                     android:background="#ECE8FA"
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="4dp"
-                    android:text="0 dosis"
+                    android:text="@string/txtConteoDosisCero"
                     android:textColor="#5B4B9E"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -199,10 +222,26 @@
                 android:layout_marginBottom="16dp"
                 android:backgroundTint="#2F5D46"
                 android:paddingHorizontal="24dp"
-                android:text="+ Agregar vacuna"
+                android:text="@string/btnAgregarVacunaDetalle"
+                android:textColor="#FFFFFF"
+                android:textStyle="bold" />
+
+            
+
+            <Button
+                android:id="@+id/btnEliminarMascota"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginBottom="16dp"
+                android:backgroundTint="#B3261E"
+                android:paddingHorizontal="24dp"
+                android:text="@string/btnEliminarMascota"
                 android:textColor="#FFFFFF"
                 android:textStyle="bold" />
         </LinearLayout>
+
+
 
     </ScrollView>
 
@@ -233,7 +272,7 @@
             <ImageView
                 android:layout_width="24dp"
                 android:layout_height="24dp"
-                android:contentDescription="Inicio"
+                android:contentDescription="@string/txtDescInicioDetalle"
                 android:src="@drawable/icon_home"
                 app:tint="#4F5E56" />
 
@@ -241,7 +280,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Inicio"
+                android:text="@string/txtInicio"
                 android:textColor="#4F5E56"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -259,7 +298,7 @@
             <ImageView
                 android:layout_width="24dp"
                 android:layout_height="24dp"
-                android:contentDescription="Agregar"
+                android:contentDescription="@string/txtDescAgregarDetalle"
                 android:src="@drawable/icon_buscar"
                 app:tint="#4F5E56" />
 
@@ -267,7 +306,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Agregar"
+                android:text="@string/txtAgregar"
                 android:textColor="#4F5E56"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -285,7 +324,7 @@
             <ImageView
                 android:layout_width="24dp"
                 android:layout_height="24dp"
-                android:contentDescription="Cuenta"
+                android:contentDescription="@string/txtDescCuentaDetalle"
                 android:src="@drawable/icon_usuario"
                 app:tint="#4F5E56" />
 
@@ -293,13 +332,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Cuenta"
+                android:text="@string/txtCuenta"
                 android:textColor="#4F5E56"
                 android:textSize="12sp" />
         </LinearLayout>
 
-
     </LinearLayout>
-
 
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -1,7 +1,9 @@
 package com.example.proyecto;
 
+import android.Manifest;
 import android.app.DatePickerDialog;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.net.Uri;
@@ -26,6 +28,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -39,9 +42,6 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-import android.Manifest;
-import android.content.pm.PackageManager;
-import androidx.core.content.ContextCompat;
 public class AgregarMascota extends AppCompatActivity {
 
     private ImageView ivPreviewFoto;
@@ -49,7 +49,7 @@ public class AgregarMascota extends AppCompatActivity {
     private RadioGroup rgSexoMascota;
     private RadioButton rbHembra;
     private CheckBox cbEsterilizado;
-    private TextView txtContadorVacunasAgregadas, txtInfoPerfil;
+    private TextView txtContadorVacunasAgregadas;
 
     private String fotoSeleccionadaUri = "";
     private Uri fotoCamaraUri = null;
@@ -86,18 +86,17 @@ public class AgregarMascota extends AppCompatActivity {
                 } else {
                     Toast.makeText(
                             this,
-                            "Debes permitir el acceso a la cámara para tomar la foto",
+                            getString(R.string.txtMsgPermisoCamara),
                             Toast.LENGTH_SHORT
                     ).show();
                 }
             });
 
-
     private void iniciarCapturaCamara() {
         try {
             File carpetaFotos = new File(getCacheDir(), "fotos_mascotas");
             if (!carpetaFotos.exists() && !carpetaFotos.mkdirs()) {
-                Toast.makeText(this, "No se pudo crear la carpeta de fotos", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.txtMsgErrorCarpetaFotos), Toast.LENGTH_SHORT).show();
                 return;
             }
             File archivoFoto = new File(carpetaFotos, "mascota_" + System.currentTimeMillis() + ".jpg");
@@ -109,9 +108,10 @@ public class AgregarMascota extends AppCompatActivity {
             tomarFotoLauncher.launch(fotoCamaraUri);
         } catch (Exception e) {
             android.util.Log.e("AgregarMascota", "Error al abrir la cámara", e);
-            Toast.makeText(this, "No se pudo abrir la cámara", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.txtMsgErrorAbrirCamara), Toast.LENGTH_SHORT).show();
         }
     }
+
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -134,12 +134,6 @@ public class AgregarMascota extends AppCompatActivity {
         rbHembra = findViewById(R.id.rbHembra);
         cbEsterilizado = findViewById(R.id.cbEsterilizado);
         txtContadorVacunasAgregadas = findViewById(R.id.txtContadorVacunasAgregadas);
-        txtInfoPerfil = findViewById(R.id.txtInfoPerfil);
-
-        txtInfoPerfil.setText(
-                "Perfil local · Usuario " + idUsuarioActual +
-                        ". Los identificadores y vínculos se generan al guardar. Sexo: 0 = macho, 1 = hembra."
-        );
 
         LinearLayout contenedorFoto = findViewById(R.id.contenedorFoto);
         LinearLayout btnAgregarVacuna = findViewById(R.id.btnAgregarVacuna);
@@ -153,14 +147,17 @@ public class AgregarMascota extends AppCompatActivity {
 
         btnNavInicio.setOnClickListener(v -> finish());
         btnNavCuenta.setOnClickListener(v ->
-                Toast.makeText(this, "Cuenta", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.txtCuenta), Toast.LENGTH_SHORT).show()
         );
     }
 
     private void mostrarOpcionesFoto() {
-        String[] opciones = {"Tomar foto con cámara", "Elegir de galería"};
+        String[] opciones = {
+                getString(R.string.txtOpcionTomarFoto),
+                getString(R.string.txtOpcionElegirGaleria)
+        };
         new AlertDialog.Builder(this)
-                .setTitle("Foto de la mascota")
+                .setTitle(getString(R.string.txtTituloFotoMascota))
                 .setItems(opciones, (dialog, which) -> {
                     if (which == 0) {
                         abrirCamara();
@@ -172,21 +169,13 @@ public class AgregarMascota extends AppCompatActivity {
     }
 
     private void abrirCamara() {
-
         if (ContextCompat.checkSelfPermission(
                 this,
                 Manifest.permission.CAMERA
         ) == PackageManager.PERMISSION_GRANTED) {
-
-            // Ya tiene permiso
             iniciarCapturaCamara();
-
         } else {
-
-            // Solicitar permiso al usuario
-            pedirPermisoCamaraLauncher.launch(
-                    Manifest.permission.CAMERA
-            );
+            pedirPermisoCamaraLauncher.launch(Manifest.permission.CAMERA);
         }
     }
 
@@ -203,38 +192,56 @@ public class AgregarMascota extends AppCompatActivity {
         String hoy = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
 
         EditText etNombreVacuna = crearCampoModal(
-                contenedor, "Nombre de la vacuna *", "Ej. Rabia, Séxtuple",
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS, ""
+                contenedor,
+                getString(R.string.txtLblNombreVacuna),
+                getString(R.string.txtHintNombreVacuna),
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS,
+                ""
         );
         EditText etFolioLote = crearCampoModal(
-                contenedor, "Folio / Lote *", "Ej. LOT-2026-A1",
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS, ""
+                contenedor,
+                getString(R.string.txtLblFolioLote),
+                getString(R.string.txtHintFolioLote),
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS,
+                ""
         );
         EditText etNumRegistro = crearCampoModal(
-                contenedor, "Número de registro *", "Ej. SAGARPA-1234",
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS, ""
+                contenedor,
+                getString(R.string.txtLblNumRegistro),
+                getString(R.string.txtHintNumRegistro),
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS,
+                ""
         );
         EditText etFechaAplicacion = crearCampoModal(
-                contenedor, "Fecha de aplicación * (toca para elegir)", "AAAA-MM-DD",
-                InputType.TYPE_CLASS_DATETIME, hoy
+                contenedor,
+                getString(R.string.txtLblFechaAplicacion),
+                getString(R.string.txtHintFechaAplicacion),
+                InputType.TYPE_CLASS_DATETIME,
+                hoy
         );
         EditText etProximaAplicacion = crearCampoModal(
-                contenedor, "Próxima aplicación (toca para elegir)", "AAAA-MM-DD (opcional)",
-                InputType.TYPE_CLASS_DATETIME, ""
+                contenedor,
+                getString(R.string.txtLblProximaAplicacion),
+                getString(R.string.txtHintProximaAplicacion),
+                InputType.TYPE_CLASS_DATETIME,
+                ""
         );
         EditText etDescripcion = crearCampoModal(
-                contenedor, "Descripción", "Notas o refuerzo (opcional)",
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, ""
+                contenedor,
+                getString(R.string.txtLblDescripcionVacuna),
+                getString(R.string.txtHintDescripcionVacuna),
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES,
+                ""
         );
 
         configurarSelectorFecha(etFechaAplicacion, true);
         configurarSelectorFecha(etProximaAplicacion, false);
 
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Agregar vacuna")
+                .setTitle(getString(R.string.txtTituloDialogoVacuna))
                 .setView(scrollModal)
-                .setPositiveButton("Guardar vacuna", null)
-                .setNegativeButton("Cancelar", null)
+                .setPositiveButton(getString(R.string.btnGuardarVacunaModal), null)
+                .setNegativeButton(getString(R.string.btnCancelarModal), null)
                 .create();
 
         dialog.setOnShowListener(d -> {
@@ -248,17 +255,17 @@ public class AgregarMascota extends AppCompatActivity {
                 String desc = etDescripcion.getText().toString().trim();
 
                 if (TextUtils.isEmpty(nombreVac)) {
-                    etNombreVacuna.setError("Campo obligatorio");
+                    etNombreVacuna.setError(getString(R.string.txtErrCampoObligatorio));
                     etNombreVacuna.requestFocus();
                     return;
                 }
                 if (TextUtils.isEmpty(folio)) {
-                    etFolioLote.setError("Campo obligatorio");
+                    etFolioLote.setError(getString(R.string.txtErrCampoObligatorio));
                     etFolioLote.requestFocus();
                     return;
                 }
                 if (TextUtils.isEmpty(numReg)) {
-                    etNumRegistro.setError("Campo obligatorio");
+                    etNumRegistro.setError(getString(R.string.txtErrCampoObligatorio));
                     etNumRegistro.requestFocus();
                     return;
                 }
@@ -276,14 +283,11 @@ public class AgregarMascota extends AppCompatActivity {
                 );
                 listaVacunas.add(vacuna);
 
-
-
-
-
                 int total = listaVacunas.size();
-                txtContadorVacunasAgregadas.setText(
-                        total + (total == 1 ? " dosis agregada (" : " dosis agregadas (") + nombreVac + " · " + fechaAp + ")"
-                );
+                int resFormato = (total == 1)
+                        ? R.string.txtFormatoDosisAgregada
+                        : R.string.txtFormatoDosisAgregadas;
+                txtContadorVacunasAgregadas.setText(getString(resFormato, total, nombreVac, fechaAp));
                 dialog.dismiss();
             });
         });
@@ -368,13 +372,13 @@ public class AgregarMascota extends AppCompatActivity {
         String pesoStr = etPesoKg.getText().toString().trim();
 
         if (TextUtils.isEmpty(nombre)) {
-            etNombreMascota.setError("Rellena este campo.");
+            etNombreMascota.setError(getString(R.string.txtErrRellenaCampo));
             etNombreMascota.requestFocus();
             return;
         }
 
         if (TextUtils.isEmpty(raza)) {
-            raza = "Mestizo";
+            raza = getString(R.string.txtRazaPorDefecto);
         }
 
         int edadAnios = 0;
@@ -384,7 +388,7 @@ public class AgregarMascota extends AppCompatActivity {
                 int anioActual = Calendar.getInstance().get(Calendar.YEAR);
                 edadAnios = Math.max(0, anioActual - anioNac);
             } catch (NumberFormatException e) {
-                etAnioNacimiento.setError("Año no válido");
+                etAnioNacimiento.setError(getString(R.string.txtErrAnioNoValido));
                 etAnioNacimiento.requestFocus();
                 return;
             }
@@ -395,13 +399,13 @@ public class AgregarMascota extends AppCompatActivity {
             try {
                 peso = Double.parseDouble(pesoStr);
             } catch (NumberFormatException e) {
-                etPesoKg.setError("Peso no válido");
+                etPesoKg.setError(getString(R.string.txtErrPesoNoValido));
                 etPesoKg.requestFocus();
                 return;
             }
         }
 
-        int sexo = (rbHembra != null && rbHembra.isChecked()) ? 1 : 0; // 0 = macho, 1 = hembra
+        int sexo = (rbHembra != null && rbHembra.isChecked()) ? 1 : 0;
         int esterilizado = cbEsterilizado.isChecked() ? 1 : 0;
 
         DataBaseHelper dbHelper = new DataBaseHelper(this);
@@ -412,11 +416,11 @@ public class AgregarMascota extends AppCompatActivity {
         );
 
         if (insertado) {
-            Toast.makeText(this, nombre + " guardado correctamente", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.txtMsgMascotaGuardada, nombre), Toast.LENGTH_SHORT).show();
             setResult(RESULT_OK);
             finish();
         } else {
-            Toast.makeText(this, "Error al guardar en SQLite", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.txtMsgErrorGuardarSqlite), Toast.LENGTH_SHORT).show();
         }
     }
 }

@@ -31,7 +31,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:letterSpacing="0.08"
-                android:text="UN NUEVO COMPAÑERO"
+                android:text="@string/txtNueCom"
                 android:textColor="#D67A3E"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -70,9 +70,10 @@
                     android:id="@+id/ivPreviewFoto"
                     android:layout_width="100dp"
                     android:layout_height="100dp"
-                    android:scaleType="centerCrop"
                     android:adjustViewBounds="true"
-                    android:contentDescription="Foto de la mascota" />
+                    android:contentDescription="@string/txtDescFotoMascota"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/icon_camara"/>
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -92,7 +93,7 @@
                     android:textSize="12sp" />
             </LinearLayout>
 
-            <!-- Sección: Conozcamos a tu mascota -->
+            <!-- Sección: Información de su mascota -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -103,7 +104,7 @@
                 <ImageView
                     android:layout_width="20dp"
                     android:layout_height="20dp"
-                    android:contentDescription="Mascota"
+                    android:contentDescription="@string/txtDescMascota"
                     android:src="@drawable/icon_usuario"
                     app:tint="#355847" />
 
@@ -192,7 +193,7 @@
                         android:layout_height="52dp"
                         android:layout_marginTop="8dp"
                         android:background="#FFFFFF"
-                        android:hint="Ej. 2023"
+                        android:hint="@string/txtHintAnioNacimiento"
                         android:inputType="number"
                         android:maxLength="4"
                         android:paddingHorizontal="16dp"
@@ -211,7 +212,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Peso (kg)"
+                        android:text="@string/txtPeso"
                         android:textColor="#2F3E38"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -222,7 +223,7 @@
                         android:layout_height="52dp"
                         android:layout_marginTop="8dp"
                         android:background="#FFFFFF"
-                        android:hint="Ej. 8.5"
+                        android:hint="@string/txtHintPesoKg"
                         android:inputType="numberDecimal"
                         android:paddingHorizontal="16dp"
                         android:textColor="#1F2421"
@@ -235,7 +236,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
-                android:text="Sexo / Género"
+                android:text="@string/txtGenero"
                 android:textColor="#2F3E38"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -257,7 +258,7 @@
                     android:buttonTint="#355847"
                     android:checked="true"
                     android:paddingHorizontal="12dp"
-                    android:text="Macho"
+                    android:text="@string/txtMacho"
                     android:textColor="#1F2421"
                     android:textSize="14sp" />
 
@@ -270,10 +271,11 @@
                     android:background="#FFFFFF"
                     android:buttonTint="#355847"
                     android:paddingHorizontal="12dp"
-                    android:text="Hembra"
+                    android:text="@string/txtHembra"
                     android:textColor="#1F2421"
                     android:textSize="14sp" />
             </RadioGroup>
+
             <!-- Esterilizado/a -->
             <LinearLayout
                 android:layout_width="match_parent"
@@ -307,8 +309,6 @@
                         android:textColor="#6E7772"
                         android:textSize="12sp" />
                 </LinearLayout>
-
-
 
                 <CheckBox
                     android:id="@+id/cbEsterilizado"
@@ -375,7 +375,7 @@
                 <ImageView
                     android:layout_width="38dp"
                     android:layout_height="38dp"
-                    android:contentDescription="Cartilla"
+                    android:contentDescription="@string/txtDescCartilla"
                     android:src="@drawable/icon_ajustes"
                     app:tint="#355847" />
 
@@ -413,7 +413,7 @@
                 <ImageView
                     android:layout_width="20dp"
                     android:layout_height="20dp"
-                    android:contentDescription="Agregar vacuna"
+                    android:contentDescription="@string/txtDescAgregarVacuna"
                     android:src="@drawable/icon_buscar"
                     app:tint="#1F2421" />
 
@@ -425,36 +425,6 @@
                     android:textColor="#1F2421"
                     android:textSize="14sp"
                     android:textStyle="bold" />
-            </LinearLayout>
-
-            <!-- Aviso del perfil -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:background="#EFF4EE"
-                android:gravity="top"
-                android:orientation="horizontal"
-                android:padding="18dp">
-
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:layout_marginTop="2dp"
-                    android:contentDescription="Perfil"
-                    android:src="@drawable/icon_usuario"
-                    app:tint="#355847" />
-
-                <TextView
-                    android:id="@+id/txtInfoPerfil"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_weight="1"
-                    android:lineSpacingExtra="3dp"
-                    android:text="Perfil local de demostración · Usuario 1. Los identificadores y vínculos se generan al guardar. Sexo: 0 = macho, 1 = hembra."
-                    android:textColor="#55615A"
-                    android:textSize="12sp" />
             </LinearLayout>
 
             <!-- Botón Guardar mascota -->
@@ -478,7 +448,6 @@
                 android:text="@string/AlertaGuardado"
                 android:textColor="#8A928D"
                 android:textSize="11sp" />
-
 
         </LinearLayout>
     </ScrollView>
@@ -510,7 +479,7 @@
             <ImageView
                 android:layout_width="24dp"
                 android:layout_height="24dp"
-                android:contentDescription="Inicio"
+                android:contentDescription="@string/txtDescInicio"
                 android:src="@drawable/icon_home"
                 app:tint="#4F5E56" />
 
@@ -518,7 +487,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Inicio"
+                android:text="@string/txtInicio"
                 android:textColor="#4F5E56"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -534,7 +503,7 @@
             <ImageView
                 android:layout_width="28dp"
                 android:layout_height="28dp"
-                android:contentDescription="Agregar"
+                android:contentDescription="@string/txtDescAgregar"
                 android:src="@drawable/icon_buscar"
                 app:tint="#E58C52" />
 
@@ -542,7 +511,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Agregar"
+                android:text="@string/txtAgregar"
                 android:textColor="#B86B35"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -561,7 +530,7 @@
             <ImageView
                 android:layout_width="24dp"
                 android:layout_height="24dp"
-                android:contentDescription="Cuenta"
+                android:contentDescription="@string/txtDescCuenta"
                 android:src="@drawable/icon_usuario"
                 app:tint="#4F5E56" />
 
@@ -569,7 +538,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Cuenta"
+                android:text="@string/txtCuenta"
                 android:textColor="#4F5E56"
                 android:textSize="12sp" />
         </LinearLayout>

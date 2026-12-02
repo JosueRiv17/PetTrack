@@ -597,4 +597,156 @@ public class DataBaseHelper extends SQLiteOpenHelper {
             db.endTransaction();
         }
     }
+
+    public boolean actualizarMascota(int idMascota, String nombre, String raza, int edadAnios,
+                                     double peso, int esterilizado, int sexo, String foto) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        int anioActual = Calendar.getInstance().get(Calendar.YEAR);
+        int anoNacimiento = edadAnios > 0 ? (anioActual - edadAnios) : 0;
+
+        ContentValues values = new ContentValues();
+        values.put("nombre", nombre);
+        values.put("raza", raza);
+        values.put("ano_nacimiento", anoNacimiento);
+        values.put("peso", peso);
+        values.put("esterilizado", esterilizado);
+        values.put("sexo", sexo);
+        values.put("foto", foto);
+
+        int filas = db.update(
+                "mascotas",
+                values,
+                "id_mascota = ?",
+                new String[]{String.valueOf(idMascota)}
+        );
+        return filas > 0;
+    }
+
+    public boolean actualizarVacunaDeMascota(
+            int idMascota,
+            String nombreActual,
+            String folioActual,
+            String registroActual,
+            String nuevoNombre,
+            String nuevoFolio,
+            String nuevoRegistro,
+            String nuevaDescripcion,
+            String nuevaFechaAplicacion,
+            String nuevaProximaAplicacion
+    ) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        db.beginTransaction();
+        try {
+            String sql = "SELECT hv.id_inyeccion " +
+                    "FROM historial_vacunacion hv " +
+                    "INNER JOIN inyecciones i ON hv.id_inyeccion = i.id_inyeccion " +
+                    "WHERE hv.id_mascota = ? AND i.nombre = ? AND i.folio_lote = ? AND i.numero_registro = ? " +
+                    "LIMIT 1";
+
+            int idInyeccion = -1;
+            try (Cursor cursor = db.rawQuery(sql, new String[]{
+                    String.valueOf(idMascota),
+                    nombreActual,
+                    folioActual,
+                    registroActual
+            })) {
+                if (cursor.moveToFirst()) {
+                    idInyeccion = cursor.getInt(0);
+                }
+            }
+
+            if (idInyeccion == -1) {
+                return false;
+            }
+
+            ContentValues valuesInyeccion = new ContentValues();
+            valuesInyeccion.put("nombre", nuevoNombre);
+            valuesInyeccion.put("folio_lote", nuevoFolio);
+            valuesInyeccion.put("numero_registro", nuevoRegistro);
+            valuesInyeccion.put("descripcion", nuevaDescripcion);
+
+            int filasIny = db.update(
+                    "inyecciones",
+                    valuesInyeccion,
+                    "id_inyeccion = ?",
+                    new String[]{String.valueOf(idInyeccion)}
+            );
+            if (filasIny <= 0) {
+                return false;
+            }
+
+            ContentValues valuesHist = new ContentValues();
+            valuesHist.put("fecha_aplicacion", nuevaFechaAplicacion);
+            valuesHist.put("proxima_aplicacion", nuevaProximaAplicacion);
+
+            int filasHist = db.update(
+                    "historial_vacunacion",
+                    valuesHist,
+                    "id_mascota = ? AND id_inyeccion = ?",
+                    new String[]{String.valueOf(idMascota), String.valueOf(idInyeccion)}
+            );
+            if (filasHist <= 0) {
+                return false;
+            }
+
+            db.setTransactionSuccessful();
+            return true;
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    public boolean eliminarVacunaDeMascota(int idMascota, String nombreVacuna, String folioLote, String numeroRegistro) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        db.beginTransaction();
+        try {
+            String sql = "SELECT hv.id_inyeccion " +
+                    "FROM historial_vacunacion hv " +
+                    "INNER JOIN inyecciones i ON hv.id_inyeccion = i.id_inyeccion " +
+                    "WHERE hv.id_mascota = ? AND i.nombre = ? AND i.folio_lote = ? AND i.numero_registro = ? " +
+                    "LIMIT 1";
+
+            int idInyeccion = -1;
+            try (Cursor cursor = db.rawQuery(sql, new String[]{
+                    String.valueOf(idMascota),
+                    nombreVacuna,
+                    folioLote,
+                    numeroRegistro
+            })) {
+                if (cursor.moveToFirst()) {
+                    idInyeccion = cursor.getInt(0);
+                }
+            }
+
+            if (idInyeccion == -1) {
+                return false;
+            }
+
+            int filasHist = db.delete(
+                    "historial_vacunacion",
+                    "id_mascota = ? AND id_inyeccion = ?",
+                    new String[]{String.valueOf(idMascota), String.valueOf(idInyeccion)}
+            );
+            if (filasHist <= 0) {
+                return false;
+            }
+
+            db.delete("inyecciones", "id_inyeccion = ?", new String[]{String.valueOf(idInyeccion)});
+
+            db.setTransactionSuccessful();
+            return true;
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    public boolean eliminarMascotaPorId(int idMascota) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        int filas = db.delete(
+                "mascotas",
+                "id_mascota = ?",
+                new String[]{String.valueOf(idMascota)}
+        );
+        return filas > 0;
+    }
 }
