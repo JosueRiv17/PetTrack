@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Pettrack</string>
+    <string name="app_name">PetTrack</string>
 
     <!-- Menu -->
     <string name="btnAgregar">Agregar</string>
@@ -142,7 +142,7 @@
     <string name="txtMsgErrorEliminarMascota">No se pudo eliminar la mascota</string>
 
     <!-- Inicio de sesión -->
-    <string name="txtNombreApp">Mi Huellita</string>
+    <string name="txtNombreApp">PetTrack</string>
     <string name="txtBienvenidaLogin">BIENVENIDO DE NUEVO</string>
     <string name="txtTituloLogin">Iniciar sesión</string>
     <string name="txtSubtituloLogin">Tus compañeros te están esperando</string>
@@ -160,7 +160,7 @@
     <!-- Configuración -->
     <string name="txtEtiquetaAjustes">TU ESPACIO</string>
     <string name="txtTituloAjustes">Ajustes</string>
-    <string name="txtSubtituloAjustes">Personaliza tu experiencia en Mi Huellita</string>
+    <string name="txtSubtituloAjustes">Personaliza tu experiencia en PetTrack</string>
     <string name="txtSeccionCuenta">Cuenta</string>
     <string name="txtEditarPerfil">Editar perfil</string>
     <string name="txtEditarPerfilDesc">Nombre, correo y dirección</string>
@@ -177,7 +177,7 @@
     <string name="txtBorrarDatos">Borrar mis datos</string>
     <string name="txtBorrarDatosDesc">Elimina mascotas y cartillas guardadas</string>
     <string name="btnCerrarSesion">Cerrar sesión</string>
-    <string name="txtVersionApp">Mi Huellita · Versión 1.0</string>
+    <string name="txtVersionApp">PetTrack · Versión 1.0</string>
     <string name="txtAnticipacion">Anticipación del aviso</string>
     <string name="txtAnticipacionDesc">Cuántos días antes de la dosis</string>
     <string name="txtHoraAviso">Hora del aviso</string>
